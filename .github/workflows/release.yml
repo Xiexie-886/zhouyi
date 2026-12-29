@@ -28,11 +28,13 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses >/dev/null 2>&1 || true
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
 
       - name: Install dependencies, test and sync Android
         run: |
@@ -60,6 +62,24 @@ jobs:
           name: android-apk
           path: release-assets/zhouyi-*.apk
           retention-days: 30
+
+      - name: Publish Android APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "周易 ${{ github.ref_name }}"
+          body: |
+            ## 周易 · 每日算卦（${{ github.ref_name }}）
+
+            纯本地离线极简算卦应用，内置周易六十四卦、梅花易数、小六壬、大六壬、每日灵签与塔罗占卜（22 张中文雕刻版画大阿卡纳），无外接大模型、无数据上传。
+
+            ### 下载与安装
+            - **Android（通用版 APK）**：下载 `zhouyi-${{ github.ref_name }}.apk` 直接安装（支持 Android 8.0+ 全机型，自动避让挖孔、刘海、手势条与虚拟三键导航栏）。
+            - **iPhone / iPad（未签名 IPA）**：下载 `zhouyi-${{ github.ref_name }}-ios-unsigned.ipa`，使用 AltStore / Sideloadly / 爱思助手签名侧载安装。
+            - **iPhone 免续签离线版（PWA）**：用 Safari 打开 [在线地址](https://xiexie-886.github.io/zhouyi/) → 分享 →「添加到主屏幕」，永久离线不掉签。
+
+            > 免责声明：本应用仅供传统文化体验、娱乐与自我觉察参考，不构成任何科学预测或现实决策依据。
+          files: release-assets/zhouyi-*.apk
 
   build-ios:
     runs-on: macos-latest
@@ -131,27 +151,8 @@ jobs:
           path: release-assets/zhouyi-*-ios-unsigned.ipa
           retention-days: 30
 
-  publish-release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build-android, build-ios]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download Android APK
-        uses: actions/download-artifact@v4
-        with:
-          name: android-apk
-          path: release-assets
-
-      - name: Download iOS IPA
-        uses: actions/download-artifact@v4
-        with:
-          name: ios-ipa
-          path: release-assets
-
-      - name: List release assets
-        run: ls -lh release-assets
-
-      - name: Create or update GitHub Release
+      - name: Publish iOS IPA to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           name: "周易 ${{ github.ref_name }}"
@@ -163,9 +164,7 @@ jobs:
             ### 下载与安装
             - **Android（通用版 APK）**：下载 `zhouyi-${{ github.ref_name }}.apk` 直接安装（支持 Android 8.0+ 全机型，自动避让挖孔、刘海、手势条与虚拟三键导航栏）。
             - **iPhone / iPad（未签名 IPA）**：下载 `zhouyi-${{ github.ref_name }}-ios-unsigned.ipa`，使用 AltStore / Sideloadly / 爱思助手签名侧载安装。
-            - **iPhone 免续签离线版（PWA）**：用 Safari 打开 GitHub Pages 网址 → 分享 →「添加到主屏幕」，永久离线不掉签。
+            - **iPhone 免续签离线版（PWA）**：用 Safari 打开 [在线地址](https://xiexie-886.github.io/zhouyi/) → 分享 →「添加到主屏幕」，永久离线不掉签。
 
             > 免责声明：本应用仅供传统文化体验、娱乐与自我觉察参考，不构成任何科学预测或现实决策依据。
-          files: |
-            release-assets/zhouyi-*.apk
-            release-assets/zhouyi-*-ios-unsigned.ipa
+          files: release-assets/zhouyi-*-ios-unsigned.ipa
