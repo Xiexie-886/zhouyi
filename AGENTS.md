@@ -32,9 +32,10 @@
 - 运行引擎测试：`npm test`
 - 重新生成图标：`npm run icons`
 - 同步前端到 Android：`npx cap copy android`
-- 编译 Debug APK（使用 Android Studio 内置 JBR）：
+- 编译固定签名 Release APK（使用 Android Studio 内置 JBR，依赖本机 gitignored 的 `android/keystore.properties` 与 `android/keystore/zhouyi-release.jks`）：
   ```powershell
   Set-Location android
   $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
-  .\gradlew.bat assembleDebug --no-daemon
+  .\gradlew.bat assembleRelease --no-daemon
   ```
+  > 注：本机 `debug` 与 `release` 构建均自动复用同一把 Release 签名证书，确保不同工具（AGY / Codex）与 GitHub Actions 云端发布包签名完全一致，支持直接覆盖更新。
