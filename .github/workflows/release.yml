@@ -1,4 +1,4 @@
-name: Release Android APK
+name: Release Android & iOS
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  release-android:
+  build-android:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -31,7 +31,10 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install dependencies and run tests
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses >/dev/null 2>&1 || true
+
+      - name: Install dependencies, test and sync Android
         run: |
           npm ci
           npm test
@@ -40,37 +43,129 @@ jobs:
       - name: Build Android APK
         working-directory: android
         run: |
+          sed -i 's/\r$//' gradlew
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Rename APK
+      - name: Prepare Android artifact
         run: |
           TAG="${GITHUB_REF_NAME:-v1.0.0}"
           mkdir -p release-assets
           cp android/app/build/outputs/apk/debug/app-debug.apk "release-assets/zhouyi-${TAG}.apk"
           ls -lh "release-assets/zhouyi-${TAG}.apk"
 
-      - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: release-assets/zhouyi-*.apk
+          retention-days: 30
+
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate and sync iOS project
+        run: |
+          if [ ! -d "ios" ]; then
+            npx cap add ios
+          fi
+          npx cap sync ios
+
+      - name: Apply vertical ZhouYi AppIcon (1024x1024)
+        run: |
+          node -e '
+            const fs = require("fs");
+            const dir = "ios/App/App/Assets.xcassets/AppIcon.appiconset";
+            fs.mkdirSync(dir, { recursive: true });
+            fs.copyFileSync("assets/icon-full.png", dir + "/AppIcon-512@2x.png");
+            fs.writeFileSync(dir + "/Contents.json", JSON.stringify({
+              images: [{ filename: "AppIcon-512@2x.png", idiom: "universal", platform: "ios", size: "1024x1024" }],
+              info: { author: "xcode", version: 1 }
+            }, null, 2));
+          '
+
+      - name: Build unsigned iOS app bundle
+        working-directory: ios/App
+        run: |
+          if [ -d "App.xcworkspace" ]; then
+            xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos \
+              -destination 'generic/platform=iOS' \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+              -derivedDataPath build
+          else
+            xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+              -destination 'generic/platform=iOS' \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+              -derivedDataPath build
+          fi
+
+      - name: Package unsigned IPA
+        run: |
+          TAG="${GITHUB_REF_NAME:-v1.0.0}"
+          APP_PATH="ios/App/build/Build/Products/Release-iphoneos/App.app"
+          if [ ! -d "$APP_PATH" ]; then
+            APP_PATH=$(find ios/App/build/Build/Products -maxdepth 3 -name "*.app" -type d | head -n 1)
+          fi
+          echo "Packaging $APP_PATH"
+          mkdir -p Payload release-assets
+          cp -R "$APP_PATH" Payload/
+          zip -qry "release-assets/zhouyi-${TAG}-ios-unsigned.ipa" Payload
+          ls -lh "release-assets/zhouyi-${TAG}-ios-unsigned.ipa"
+
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: release-assets/zhouyi-*-ios-unsigned.ipa
+          retention-days: 30
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-android, build-ios]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: release-assets
+
+      - name: Download iOS IPA
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-ipa
+          path: release-assets
+
+      - name: List release assets
+        run: ls -lh release-assets
+
+      - name: Create or update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: "周易 ${{ github.ref_name }}"
           body: |
             ## 周易 · 每日算卦（${{ github.ref_name }}）
 
-            纯本地离线极简算卦应用，支持 **Android 8.0+ 全机型通用**（自动动态避让挖孔、刘海、手势条与虚拟三键导航栏）。
+            纯本地离线极简算卦应用，内置周易六十四卦、梅花易数、小六壬、大六壬、每日灵签与塔罗占卜（22 张中文雕刻版画大阿卡纳），无外接大模型、无数据上传。
 
-            ### 包含体系
-            - 周易六十四卦（写实古铜钱摇卦、古典矢量卦画、全 64 卦大象传、朱熹变占法）
-            - 梅花易数（时间/报数起卦、月令旺衰、体用生克、万物类象）
-            - 小六壬（农历/三数起课、三宫流转、五行脉络、六维实断）
-            - 大六壬（十二宫天地盘、四课、九宗门三传、十二天将、旬空）
-            - 每日灵签（摇筒求签、典故签诗、解曰、宜忌、仙机六断）
-            - 塔罗占卜（22 张中文雕刻版画大阿卡纳、正逆位、单牌/三牌阵）
+            ### 下载与安装
+            - **Android（通用版 APK）**：下载 `zhouyi-${{ github.ref_name }}.apk` 直接安装（支持 Android 8.0+ 全机型，自动避让挖孔、刘海、手势条与虚拟三键导航栏）。
+            - **iPhone / iPad（未签名 IPA）**：下载 `zhouyi-${{ github.ref_name }}-ios-unsigned.ipa`，使用 AltStore / Sideloadly / 爱思助手签名侧载安装。
+            - **iPhone 免续签离线版（PWA）**：用 Safari 打开 GitHub Pages 网址 → 分享 →「添加到主屏幕」，永久离线不掉签。
 
-            ### 安装说明
-            - **Android**：下载下方 `zhouyi-${{ github.ref_name }}.apk` 直接安装。
-            - **iPhone**：可通过 GitHub Pages Safari「添加到主屏幕」离线使用，或在 Actions 中下载 `zhouyi-ios-unsigned.ipa` 侧载。
-
-            > 免责声明：本应用仅供传统文化体验、娱乐与自我觉察参考，不构成任何现实决策依据。
-          files: release-assets/zhouyi-*.apk
+            > 免责声明：本应用仅供传统文化体验、娱乐与自我觉察参考，不构成任何科学预测或现实决策依据。
+          files: |
+            release-assets/zhouyi-*.apk
+            release-assets/zhouyi-*-ios-unsigned.ipa
