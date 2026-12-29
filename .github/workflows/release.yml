@@ -1,0 +1,76 @@
+name: Release Android APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies and run tests
+        run: |
+          npm ci
+          npm test
+          npx cap copy android
+
+      - name: Build Android APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Rename APK
+        run: |
+          TAG="${GITHUB_REF_NAME:-v1.0.0}"
+          mkdir -p release-assets
+          cp android/app/build/outputs/apk/debug/app-debug.apk "release-assets/zhouyi-${TAG}.apk"
+          ls -lh "release-assets/zhouyi-${TAG}.apk"
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "周易 ${{ github.ref_name }}"
+          body: |
+            ## 周易 · 每日算卦（${{ github.ref_name }}）
+
+            纯本地离线极简算卦应用，支持 **Android 8.0+ 全机型通用**（自动动态避让挖孔、刘海、手势条与虚拟三键导航栏）。
+
+            ### 包含体系
+            - 周易六十四卦（写实古铜钱摇卦、古典矢量卦画、全 64 卦大象传、朱熹变占法）
+            - 梅花易数（时间/报数起卦、月令旺衰、体用生克、万物类象）
+            - 小六壬（农历/三数起课、三宫流转、五行脉络、六维实断）
+            - 大六壬（十二宫天地盘、四课、九宗门三传、十二天将、旬空）
+            - 每日灵签（摇筒求签、典故签诗、解曰、宜忌、仙机六断）
+            - 塔罗占卜（22 张中文雕刻版画大阿卡纳、正逆位、单牌/三牌阵）
+
+            ### 安装说明
+            - **Android**：下载下方 `zhouyi-${{ github.ref_name }}.apk` 直接安装。
+            - **iPhone**：可通过 GitHub Pages Safari「添加到主屏幕」离线使用，或在 Actions 中下载 `zhouyi-ios-unsigned.ipa` 侧载。
+
+            > 免责声明：本应用仅供传统文化体验、娱乐与自我觉察参考，不构成任何现实决策依据。
+          files: release-assets/zhouyi-*.apk
