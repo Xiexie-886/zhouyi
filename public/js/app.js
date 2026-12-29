@@ -40,13 +40,6 @@ const SYSTEM_LABELS = {
   tarot: '塔罗占卜',
 };
 
-const TAB_TITLES = {
-  today: '今日',
-  divine: '占卜',
-  history: '记录',
-  settings: '设置',
-};
-
 const state = {
   activeTab: 'today',
   activeSystem: 'zhouyi',
@@ -58,6 +51,7 @@ const state = {
 
 const els = {
   heroSolar: document.getElementById('hero-solar'),
+  heroHour: document.getElementById('hero-hour'),
   heroLunar: document.getElementById('hero-lunar'),
   heroGanZhi: document.getElementById('hero-ganzhi'),
   heroYueJiang: document.getElementById('hero-yuejiang'),
@@ -172,10 +166,11 @@ function pushHistory(reading) {
 
 function updateCalendarUI() {
   const cal = getCalendarSnapshot(new Date());
-  els.heroSolar.textContent = `${cal.solarText} · ${cal.timeText}`;
-  els.heroLunar.textContent = `农历 ${cal.lunar.lunarText}`;
+  els.heroSolar.textContent = cal.solarText;
+  els.heroLunar.textContent = cal.lunar.lunarText;
   els.heroGanZhi.textContent = cal.ganZhiLine;
-  els.heroYueJiang.textContent = `月将：${cal.yueJiang.branch}（${cal.yueJiang.name}）· ${cal.hourGZ.label}`;
+  els.heroYueJiang.textContent = `月将 · ${cal.yueJiang.branch}（${cal.yueJiang.name}）`;
+  els.heroHour.textContent = `${cal.timeText} · ${cal.hourGZ.label}`;
 }
 
 function updateTodayDashboard() {
@@ -206,6 +201,8 @@ function applyTheme(theme) {
   if (meta) meta.setAttribute('content', t === 'dark' ? '#0c1220' : '#edf3fa');
   els.themeLightBtn.classList.toggle('active', t === 'light');
   els.themeDarkBtn.classList.toggle('active', t === 'dark');
+  els.themeLightBtn.setAttribute('aria-pressed', String(t === 'light'));
+  els.themeDarkBtn.setAttribute('aria-pressed', String(t === 'dark'));
   syncStatusBar(t);
 }
 
@@ -216,7 +213,10 @@ function switchTab(tabName) {
   if (target) target.classList.add('active');
 
   document.querySelectorAll('.nav-item').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.tab === tabName);
+    const active = btn.dataset.tab === tabName;
+    btn.classList.toggle('active', active);
+    if (active) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
   });
 
   if (tabName === 'history') renderHistoryList();
@@ -227,7 +227,10 @@ function switchTab(tabName) {
 function switchSystem(system, resetResult = true) {
   state.activeSystem = system;
   document.querySelectorAll('.sys-chip').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.system === system);
+    const active = btn.dataset.system === system;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+    if (active) btn.scrollIntoView({ block: 'nearest', inline: 'center' });
   });
   if (resetResult) {
     state.zhouyiThrows = [];
@@ -239,6 +242,9 @@ function switchSystem(system, resetResult = true) {
 function renderRitualPanel() {
   const sys = state.activeSystem;
   const cal = getCalendarSnapshot(new Date());
+
+  els.ritualPanel.dataset.system = sys;
+  const emblem = `<svg class="icon ritual-icon" aria-hidden="true"><use href="#i-${escapeHtml(sys)}"/></svg>`;
 
   if (sys === 'zhouyi') {
     const count = state.zhouyiThrows.length;
@@ -257,17 +263,8 @@ function renderRitualPanel() {
 
     els.ritualPanel.innerHTML = `
       <div class="ritual-header">
-        <div>
-          <h2>周易六十四卦</h2>
-          <p class="muted">点按或轻摇手机投掷三枚铜钱六次，含全 64 卦大象传与朱熹变占详断。</p>
-        </div>
-        <div class="controls-row">
-          <button id="btn-toss-once" class="btn btn-primary" ${count >= 6 ? 'disabled' : ''}>
-            🪙 摇第 ${Math.min(count + 1, 6)} 爻（${count}/6）
-          </button>
-          <button id="btn-toss-quick" class="btn btn-soft">⚡ 一键起卦</button>
-          <button id="btn-toss-reset" class="btn btn-outline">重来</button>
-        </div>
+        <h2>铜钱六爻</h2>
+        <p class="muted">${state.prefs.shake ? '点按按钮或轻摇手机' : '点按下方按钮'}，从初爻起，六次成卦</p>
       </div>
       <div class="coins-stage">
         ${coinsData
@@ -281,12 +278,26 @@ function renderRitualPanel() {
           )
           .join('')}
       </div>
-      <div class="throw-progress">
+      <div class="progress-heading">
+        <span>起卦进度</span><span>${count} / 6</span>
+      </div>
+      <div class="throw-progress" aria-label="六爻进度">
         ${LINE_POSITIONS.map((pos, i) => {
           const t = state.zhouyiThrows[i];
-          if (!t) return `<span class="throw-chip">${pos} · 待摇</span>`;
-          return `<span class="throw-chip ${t.moving ? 'moving' : 'done'}">${pos} · ${t.label} ${t.symbol}</span>`;
+          const status = t ? (t.moving ? 'moving' : 'done') : (i === count ? 'current' : '');
+          return `<div class="throw-chip ${status}">
+            <span>${pos}</span>
+            <span class="yao-line ${t?.bit === 0 ? 'yin' : ''}" aria-hidden="true"></span>
+            <span>${t ? t.label : i === count ? '待摇' : '—'}</span>
+          </div>`;
         }).join('')}
+      </div>
+      <div class="toss-controls">
+        <button id="btn-toss-once" class="btn btn-primary" ${count >= 6 ? 'disabled' : ''}>
+          ${count < 6 ? `摇第 ${count + 1} 爻` : '六爻已成'}
+        </button>
+        <button id="btn-toss-quick" class="btn btn-soft">一键起卦</button>
+        <button id="btn-toss-reset" class="btn btn-outline">重新开始</button>
       </div>
     `;
 
@@ -309,6 +320,7 @@ function renderRitualPanel() {
   } else if (sys === 'meihua') {
     els.ritualPanel.innerHTML = `
       <div class="ritual-header">
+        ${emblem}
         <div>
           <h2>梅花易数</h2>
           <p class="muted">结合当月月令卦气旺衰、互变体用生克与八卦万物类象综合断事。</p>
@@ -318,9 +330,9 @@ function renderRitualPanel() {
         </div>
       </div>
       <div class="controls-row">
-        <input id="mh-n1" class="input-inline" type="number" min="1" max="9999" placeholder="上卦数" style="width:92px;" />
-        <input id="mh-n2" class="input-inline" type="number" min="1" max="9999" placeholder="下卦数" style="width:92px;" />
-        <input id="mh-n3" class="input-inline" type="number" min="1" max="9999" placeholder="动爻(选)" style="width:92px;" />
+        <input id="mh-n1" class="input-inline" type="number" min="1" max="9999" placeholder="上卦数" />
+        <input id="mh-n2" class="input-inline" type="number" min="1" max="9999" placeholder="下卦数" />
+        <input id="mh-n3" class="input-inline" type="number" min="1" max="9999" placeholder="动爻（选填）" />
         <button id="btn-mh-num" class="btn btn-soft">报数起卦</button>
       </div>
     `;
@@ -341,6 +353,7 @@ function renderRitualPanel() {
   } else if (sys === 'xiaoliuren') {
     els.ritualPanel.innerHTML = `
       <div class="ritual-header">
+        ${emblem}
         <div>
           <h2>小六壬</h2>
           <p class="muted">大安、留连、速喜、赤口、小吉、空亡三宫流转，附五行生克与六维实断。</p>
@@ -351,9 +364,9 @@ function renderRitualPanel() {
         </div>
       </div>
       <div class="controls-row">
-        <input id="xlr-n1" class="input-inline" type="number" min="1" max="999" placeholder="初宫" style="width:82px;" />
-        <input id="xlr-n2" class="input-inline" type="number" min="1" max="999" placeholder="中宫" style="width:82px;" />
-        <input id="xlr-n3" class="input-inline" type="number" min="1" max="999" placeholder="终宫" style="width:82px;" />
+        <input id="xlr-n1" class="input-inline" type="number" min="1" max="999" placeholder="初宫" />
+        <input id="xlr-n2" class="input-inline" type="number" min="1" max="999" placeholder="中宫" />
+        <input id="xlr-n3" class="input-inline" type="number" min="1" max="999" placeholder="终宫" />
         <button id="btn-xlr-num" class="btn btn-outline">三数起课</button>
       </div>
     `;
@@ -382,32 +395,33 @@ function renderRitualPanel() {
   } else if (sys === 'daliuren') {
     els.ritualPanel.innerHTML = `
       <div class="ritual-header">
+        ${emblem}
         <div>
           <h2>大六壬</h2>
           <p class="muted">月将加时起天地盘，完整推演四课主客、九宗门三传与十二天将。</p>
         </div>
         <div class="controls-row">
-          <button id="btn-dlr-now" class="btn btn-primary">❖ 当前正时排盘</button>
+          <button id="btn-dlr-now" class="btn btn-primary">当前正时排盘</button>
         </div>
       </div>
       <div class="controls-row">
-        <select id="dlr-stem" class="input-inline">
+        <select aria-label="日干" id="dlr-stem" class="input-inline">
           ${STEMS.map((s) => `<option value="${s}" ${s === cal.dayGZ.stem ? 'selected' : ''}>干${s}</option>`).join('')}
         </select>
-        <select id="dlr-branch" class="input-inline">
+        <select aria-label="日支" id="dlr-branch" class="input-inline">
           ${BRANCHES.map((b) => `<option value="${b}" ${b === cal.dayGZ.branch ? 'selected' : ''}>支${b}</option>`).join('')}
         </select>
-        <select id="dlr-hour" class="input-inline">
+        <select aria-label="时支" id="dlr-hour" class="input-inline">
           ${BRANCHES.map((b) => `<option value="${b}" ${b === cal.hourGZ.branch ? 'selected' : ''}>${b}时</option>`).join('')}
         </select>
-        <select id="dlr-yj" class="input-inline">
+        <select aria-label="月将" id="dlr-yj" class="input-inline">
           ${YUEJIANG_INFO.map((y) => `<option value="${y.branch}" ${y.branch === cal.yueJiang.branch ? 'selected' : ''}>${y.branch}将</option>`).join('')}
         </select>
-        <select id="dlr-daynight" class="input-inline">
+        <select aria-label="昼夜贵人" id="dlr-daynight" class="input-inline">
           <option value="day" ${cal.hourGZ.isDaytime ? 'selected' : ''}>昼贵</option>
           <option value="night" ${!cal.hourGZ.isDaytime ? 'selected' : ''}>夜贵</option>
         </select>
-        <button id="btn-dlr-custom" class="btn btn-soft">按参排盘</button>
+        <button id="btn-dlr-custom" class="btn btn-soft">自定排盘</button>
       </div>
     `;
 
@@ -431,28 +445,29 @@ function renderRitualPanel() {
   } else if (sys === 'lingqian') {
     els.ritualPanel.innerHTML = `
       <div class="ritual-header">
+        <div id="stick-cup" class="stick-cup">${emblem}</div>
         <div>
           <h2>每日灵签</h2>
-          <p class="muted">点击按钮或摇一摇手机晃动签筒，求取今日灵签与仙机六断。</p>
+          <p class="muted">${state.prefs.shake ? '点按按钮或轻摇手机' : '点按下方按钮'}，抽一支签，读签诗与六断。</p>
         </div>
         <div class="controls-row">
-          <button id="btn-draw-stick" class="btn btn-primary">🎋 摇筒求签</button>
+          <button id="btn-draw-stick" class="btn btn-primary">摇筒求签</button>
         </div>
       </div>
-      <div id="stick-cup" class="stick-cup">签</div>
     `;
 
     document.getElementById('btn-draw-stick').onclick = () => performDrawStick();
   } else if (sys === 'tarot') {
     els.ritualPanel.innerHTML = `
       <div class="ritual-header">
+        ${emblem}
         <div>
           <h2>塔罗占卜</h2>
-          <p class="muted">22 张大阿卡纳完整正逆位牌义、元素星象与三牌阵综合能量总评。</p>
+          <p class="muted">从 22 张大阿卡纳中抽取单牌或三牌，查看正逆位解读。</p>
         </div>
         <div class="controls-row">
-          <button id="btn-tarot-1" class="btn btn-primary">☾ 抽每日单牌</button>
-          <button id="btn-tarot-3" class="btn btn-soft">✦ 抽三牌阵</button>
+          <button id="btn-tarot-1" class="btn btn-primary">抽每日单牌</button>
+          <button id="btn-tarot-3" class="btn btn-soft">抽三牌阵</button>
         </div>
       </div>
     `;
@@ -492,6 +507,7 @@ function performDrawStick() {
     cup.classList.add('shaking');
   }
   setTimeout(() => {
+    if (!cup?.isConnected || state.activeTab !== 'divine') return;
     showReading(drawFortuneStick(), true);
     triggerHaptic('success');
   }, 400);
@@ -521,7 +537,7 @@ function renderHexagramSvg(lines, movingSet) {
     const bit = lines[lineIdx];
     const y = yPositions[drawOrder];
     const isMoving = movingSet.has(lineIdx);
-    const fill = isMoving ? '#c74238' : 'currentColor';
+    const fill = isMoving ? 'var(--warn)' : 'currentColor';
     const yaoName = getTraditionalYaoName(lineIdx, bit);
 
     // 微微收腰的古籍木刻笔触（用圆润带微弧的 SVG path）
@@ -532,12 +548,12 @@ function renderHexagramSvg(lines, movingSet) {
            <path d="M 49 ${y + 1.2} Q 63 ${y - 0.3} 78 ${y + 1.2} Q 80 ${y + 3.5} 78 ${y + 5.8} Q 63 ${y + 7} 49 ${y + 5.8} Q 47.5 ${y + 3.5} 49 ${y + 1.2} Z" fill="${fill}" />`;
 
     const movingMark = isMoving
-      ? `<circle cx="110" cy="${y + 3.5}" r="3.2" fill="#c74238" />`
+      ? `<circle cx="110" cy="${y + 3.5}" r="3.2" fill="var(--warn)" />`
       : '';
 
     return `
       ${barSvg}
-      <text x="95" y="${y + 6.5}" text-anchor="middle" font-size="9.5" fill="${isMoving ? '#c74238' : '#647896'}" font-family="Songti SC, Noto Serif SC, serif" font-weight="${isMoving ? '700' : '500'}">${yaoName}</text>
+      <text x="95" y="${y + 6.5}" text-anchor="middle" font-size="9.5" fill="${isMoving ? 'var(--warn)' : 'var(--text-muted)'}" font-family="Songti SC, Noto Serif SC, serif" font-weight="${isMoving ? '700' : '500'}">${yaoName}</text>
       ${movingMark}
     `;
   });
@@ -575,9 +591,9 @@ function renderHexCard(hex, subtitle, isPrimary = false, movingSet = new Set()) 
             <div>上${escapeHtml(hex.upper.name)}（${escapeHtml(hex.upper.nature)} · ${escapeHtml(hex.upper.element)}）</div>
             <div>下${escapeHtml(hex.lower.name)}（${escapeHtml(hex.lower.nature)} · ${escapeHtml(hex.lower.element)}）</div>
           </div>
-          <div class="gua-ci">「${escapeHtml(hex.guaCi)}」</div>
         </div>
       </div>
+      <div class="gua-ci">${escapeHtml(hex.guaCi)}</div>
       ${hex.xiangZhuan ? `<div class="xiang-zhuan">《大象》：${escapeHtml(hex.xiangZhuan)}</div>` : ''}
       <p style="margin:0;font-size:13px;">${escapeHtml(hex.summary)}</p>
       <p class="muted" style="margin:0;"><strong>指引：</strong>${escapeHtml(hex.advice)}</p>
@@ -720,10 +736,10 @@ function renderReading(reading) {
             .map(
               (s, idx) => `
             <div class="xlr-card ${idx === 2 ? 'final' : ''}">
-              <div class="muted">${escapeHtml(s.role)} · 数 ${s.num}</div>
+              <div class="muted">${escapeHtml(s.role).replace('（', '<br>（')}</div>
               <div class="xlr-god-name">${escapeHtml(s.god.name)}</div>
               <span class="luck-tag ${luckClass(s.god.luck)}">${escapeHtml(s.god.luck)}</span>
-              <div class="muted" style="margin-top:5px;">${escapeHtml(s.god.finger)} · ${escapeHtml(s.god.direction)}</div>
+              <div class="muted">数 ${s.num}<br>${escapeHtml(s.god.finger)}<br>${escapeHtml(s.god.direction)}</div>
             </div>
           `
             )
@@ -859,7 +875,7 @@ function renderReading(reading) {
           </div>
           <span class="luck-tag ${luckClass(s.level)}">${escapeHtml(s.level)}</span>
         </div>
-        <div class="poem-box">${s.poem.map((line) => `<div>${escapeHtml(line)}</div>`).join('')}</div>
+        <div class="poem-box">${s.poem.map((line) => `<div>${escapeHtml(line).replace('，', '，<wbr>')}</div>`).join('')}</div>
         <div class="xiang-zhuan">【解曰】${escapeHtml(s.jieYue)}</div>
         <p style="margin:8px 0;font-size:13.5px;"><strong>签意白话：</strong>${escapeHtml(s.meaning)}</p>
         <div class="yiji-row">
@@ -919,6 +935,8 @@ function showReading(reading, recordToHistory = false) {
   if (recordToHistory) {
     pushHistory(reading);
   }
+  const smooth = recordToHistory && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  els.resultPanel.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' });
 }
 
 function clearReading() {
@@ -928,14 +946,23 @@ function clearReading() {
 
 function openHistoryItem(item) {
   switchTab('divine');
+  state.zhouyiThrows = item.reading.throws || [];
   switchSystem(item.system, false);
   showReading(item.reading, false);
 }
 
 function renderHistoryList() {
   els.historySummaryText.textContent = `共 ${state.history.length} 条占卜记录`;
+  els.btnClearHistory.hidden = !state.history.length;
   if (!state.history.length) {
-    els.historyList.innerHTML = '<div class="glass-card muted" style="text-align:center;padding:28px;">还没有占卜记录，去「今日」或「占卜」起一卦吧。</div>';
+    els.historyList.innerHTML = `
+      <div class="glass-card empty-history">
+        <svg class="icon ritual-icon" aria-hidden="true"><use href="#i-history"/></svg>
+        <h2>还没有占卜记录</h2>
+        <p class="muted">起占后，可在这里回看详断、补记所问。</p>
+        <button class="btn btn-soft">去占卜</button>
+      </div>`;
+    els.historyList.querySelector('button').onclick = () => switchTab('divine');
     return;
   }
   els.historyList.innerHTML = state.history
@@ -943,18 +970,19 @@ function renderHistoryList() {
       const fallback = extractReadingBrief(item.reading);
       const luck = item.luck || fallback.luck;
       const brief = item.brief || fallback.brief;
+      const title = item.system === 'lingqian' ? item.title.replace(`（${luck}）`, '') : item.title;
       return `
     <div class="history-item" data-history-idx="${idx}">
       <div class="history-item-top">
-        <span>${escapeHtml(SYSTEM_LABELS[item.system] || item.system)}</span>
+        <span class="history-system"><svg class="icon" aria-hidden="true"><use href="#i-${escapeHtml(item.system)}"/></svg>${escapeHtml(SYSTEM_LABELS[item.system] || item.system)}</span>
         <span>${escapeHtml(item.time)}</span>
       </div>
       <div class="history-item-title-row">
-        <div class="history-item-title">${escapeHtml(item.title)}</div>
+        <div class="history-item-title">${escapeHtml(title)}</div>
         ${luck ? `<span class="luck-tag ${luckClass(luck)}">${escapeHtml(luck)}</span>` : ''}
       </div>
       ${brief ? `<div class="history-item-summary">${escapeHtml(brief)}</div>` : ''}
-      <div class="history-note-box" data-stop-open>
+      <label class="history-note-box" data-stop-open>
         <span class="history-note-label">所问</span>
         <input
           class="history-note-input"
@@ -962,16 +990,15 @@ function renderHistoryList() {
           maxlength="120"
           data-note-idx="${idx}"
           value="${escapeHtml(item.question || '')}"
-          placeholder="记录此次所问之事或应验备忘..."
+          placeholder="记下所问之事或应验备忘"
         />
-      </div>
+      </label>
     </div>
   `;
     })
     .join('');
 
   els.historyList.querySelectorAll('.history-note-input').forEach((input) => {
-    input.onclick = (e) => e.stopPropagation();
     input.oninput = (e) => {
       const idx = Number(e.target.dataset.noteIdx);
       if (state.history[idx]) {
@@ -987,7 +1014,8 @@ function renderHistoryList() {
   });
 
   els.historyList.querySelectorAll('.history-item').forEach((node) => {
-    node.onclick = () => {
+    node.onclick = (event) => {
+      if (event.target.closest('[data-stop-open]')) return;
       triggerHaptic('light');
       const idx = Number(node.dataset.historyIdx);
       const item = state.history[idx];
@@ -1092,6 +1120,7 @@ function bindEvents() {
 
   els.toggleShake.onchange = () => {
     state.prefs = savePrefs({ shake: els.toggleShake.checked });
+    if (['zhouyi', 'lingqian'].includes(state.activeSystem)) renderRitualPanel();
     triggerHaptic('light');
     showToast(state.prefs.shake ? '已开启摇一摇起卦' : '已关闭摇一摇');
   };

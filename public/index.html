@@ -8,43 +8,93 @@
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
+  <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-zhouyi" viewBox="0 0 40 40">
+      <circle cx="15" cy="23" r="12"/><circle cx="15" cy="23" r="9" opacity=".5"/>
+      <path d="M12 20h6v6h-6zM13 11a12 12 0 1 1 14 17m-10-17a9 9 0 1 1 10 14M22 13h6v6h-2"/>
+    </symbol>
+    <symbol id="i-lingqian" viewBox="0 0 40 40">
+      <path d="M10 16q10 4 20 0l-2 18q-8 3-16 0zM13 16 9 7l4-2 4 12m1-1V3h4v13m1 1 4-11 4 1-4 10M12 30q8 3 16 0"/>
+      <path d="m20 21 3 4-3 4-3-4z"/>
+    </symbol>
+    <symbol id="i-xiaoliuren" viewBox="0 0 40 40">
+      <circle cx="20" cy="20" r="6"/><circle cx="20" cy="20" r="1" fill="currentColor"/>
+      <path d="M20 9v5m0 12v5M10 14l5 3m10 6 5 3M10 26l5-3m10-6 5-3"/>
+      <circle cx="20" cy="6" r="3"/><circle cx="20" cy="34" r="3"/>
+      <circle cx="8" cy="13" r="3"/><circle cx="32" cy="27" r="3"/>
+      <circle cx="8" cy="27" r="3"/><circle cx="32" cy="13" r="3"/>
+    </symbol>
+    <symbol id="i-tarot" viewBox="0 0 40 40">
+      <g transform="rotate(12 23 21)">
+        <rect x="13" y="6" width="20" height="29" rx="2.5"/>
+        <path d="M23 13q1 7 6 8-5 1-6 8-1-7-6-8 5-1 6-8zM17 10v1m12 19v1"/>
+      </g>
+      <path d="M13 30l-4 1-5-26 17-3 .5 2"/>
+    </symbol>
+    <symbol id="i-meihua" viewBox="0 0 40 40">
+      <path d="M15 13c-6-14 16-14 10 0 12-10 19 10 3 10 13 9-5 22-8 6-3 16-21 3-8-6-16 0-9-20 3-10Z"/>
+      <circle cx="20" cy="21" r="4"/>
+    </symbol>
+    <symbol id="i-daliuren" viewBox="0 0 40 40">
+      <circle cx="20" cy="20" r="16"/><circle cx="20" cy="20" r="12"/>
+      <path d="m27 13-4 10-10 4 4-10zM20 4v4m0 24v4M4 20h4m24 0h4"/>
+    </symbol>
+    <symbol id="i-today" viewBox="0 0 24 24">
+      <path d="M2 17h20M6 21h12M5.5 17a6.5 6.5 0 1 1 13 0M12 3v3M3 8l2 2m14 0 2-2"/>
+    </symbol>
+    <symbol id="i-divine" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9.5"/><path d="M12 2.5a4.75 4.75 0 0 0 0 9.5 4.75 4.75 0 0 1 0 9.5"/>
+      <circle cx="12" cy="7.25" r=".65" fill="currentColor"/><circle cx="12" cy="16.75" r=".65" fill="currentColor"/>
+    </symbol>
+    <symbol id="i-history" viewBox="0 0 24 24">
+      <rect x="4.5" y="2.5" width="15" height="19" rx="3"/><path d="M9 8h6m-6 4h6m-6 4h3"/>
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24">
+      <path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+    </symbol>
+  </svg>
   <div class="ambient-bg" aria-hidden="true"></div>
 
   <div class="app-container">
     <!-- 视图 1：今日（每日打卡首页） -->
     <main id="view-today" class="tab-view active">
       <section class="glass-card hero-card">
-        <div id="hero-solar" class="hero-solar">--</div>
-        <div id="hero-lunar" class="hero-lunar">--</div>
-        <div id="hero-ganzhi" class="hero-ganzhi">--</div>
-        <div id="hero-yuejiang" class="hero-meta">--</div>
+        <div class="hero-scene">
+          <div id="hero-solar" class="hero-solar"></div>
+          <div class="hero-date"><span class="seal">农历</span><span id="hero-lunar"></span></div>
+          <div id="hero-ganzhi" class="hero-ganzhi"></div>
+        </div>
+        <div class="hero-foot">
+          <span id="hero-yuejiang"></span>
+          <span id="hero-hour"></span>
+        </div>
       </section>
 
-      <section class="glass-card quick-section">
+      <section class="quick-section">
         <div class="section-head">
           <h2>今日一占</h2>
-          <span class="muted">轻触即起，记录每日心境</span>
+          <span class="muted">轻触即可起占</span>
         </div>
         <div class="quick-grid">
           <button class="quick-tile" data-quick="zhouyi">
-            <span class="qt-icon">☰</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-zhouyi"/></svg>
             <span class="qt-title">周易一卦</span>
-            <span class="qt-sub">铜钱六爻 · 大象变占</span>
+            <span class="qt-sub">铜钱六爻 · 观卦象</span>
           </button>
           <button class="quick-tile" data-quick="lingqian">
-            <span class="qt-icon">🎋</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-lingqian"/></svg>
             <span class="qt-title">每日灵签</span>
-            <span class="qt-sub">摇筒求签 · 仙机六断</span>
+            <span class="qt-sub">摇筒求签 · 读签诗</span>
           </button>
           <button class="quick-tile" data-quick="xiaoliuren">
-            <span class="qt-icon">✋</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-xiaoliuren"/></svg>
             <span class="qt-title">小六壬</span>
-            <span class="qt-sub">掌诀三宫 · 当时速断</span>
+            <span class="qt-sub">掌诀三宫 · 断当下</span>
           </button>
           <button class="quick-tile" data-quick="tarot">
-            <span class="qt-icon">☾</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-tarot"/></svg>
             <span class="qt-title">塔罗单牌</span>
-            <span class="qt-sub">大阿卡纳 · 今日指引</span>
+            <span class="qt-sub">抽一张牌 · 看指引</span>
           </button>
         </div>
       </section>
@@ -57,26 +107,26 @@
         <div id="today-summary-body"></div>
       </section>
 
-      <section class="glass-card all-systems-card">
+      <section class="all-systems-card">
         <div class="section-head">
-          <h2>全部六大体系</h2>
-          <span class="muted">离线完整引擎</span>
+          <h2>六大体系</h2>
+          <span class="muted">选择起占方式</span>
         </div>
-        <div class="pill-links">
-          <button class="pill-link" data-goto-system="zhouyi">周易六十四卦</button>
-          <button class="pill-link" data-goto-system="meihua">梅花易数</button>
-          <button class="pill-link" data-goto-system="xiaoliuren">小六壬</button>
-          <button class="pill-link" data-goto-system="daliuren">大六壬</button>
-          <button class="pill-link" data-goto-system="lingqian">每日灵签</button>
-          <button class="pill-link" data-goto-system="tarot">塔罗占卜</button>
+        <div class="system-grid glass-card">
+          <button data-goto-system="zhouyi">周易六十四卦</button>
+          <button data-goto-system="meihua">梅花易数</button>
+          <button data-goto-system="xiaoliuren">小六壬</button>
+          <button data-goto-system="daliuren">大六壬</button>
+          <button data-goto-system="lingqian">每日灵签</button>
+          <button data-goto-system="tarot">塔罗占卜</button>
         </div>
       </section>
     </main>
 
     <!-- 视图 2：占卜（六大体系） -->
     <main id="view-divine" class="tab-view">
-      <nav class="system-strip" role="tablist" aria-label="占卜体系">
-        <button class="sys-chip active" data-system="zhouyi">周易六十四卦</button>
+      <nav class="system-strip" aria-label="占卜体系">
+        <button class="sys-chip active" aria-pressed="true" data-system="zhouyi">周易六十四卦</button>
         <button class="sys-chip" data-system="meihua">梅花易数</button>
         <button class="sys-chip" data-system="xiaoliuren">小六壬</button>
         <button class="sys-chip" data-system="daliuren">大六壬</button>
@@ -99,14 +149,15 @@
 
     <!-- 视图 4：设置 -->
     <main id="view-settings" class="tab-view">
+      <h2 class="group-label">交互与外观</h2>
       <section class="glass-card settings-group">
         <div class="setting-row">
           <div>
-            <div class="setting-title">触感震动反馈</div>
-            <div class="setting-desc">摇铜钱、摇签、翻牌与切换时的线性马达细腻反馈</div>
+            <div class="setting-title">触感反馈</div>
+            <div class="setting-desc">摇卦、抽签和翻牌时轻微振动</div>
           </div>
           <label class="switch">
-            <input id="toggle-haptics" type="checkbox" checked />
+            <input aria-label="触感反馈" id="toggle-haptics" type="checkbox" checked />
             <span class="slider"></span>
           </label>
         </div>
@@ -115,11 +166,11 @@
 
         <div class="setting-row">
           <div>
-            <div class="setting-title">摇一摇起卦 / 摇签</div>
-            <div class="setting-desc">在「占卜」页轻摇小米手机，直接摇铜钱、摇签筒或起课</div>
+            <div class="setting-title">摇一摇起占</div>
+            <div class="setting-desc">在占卜页轻摇手机即可起占</div>
           </div>
           <label class="switch">
-            <input id="toggle-shake" type="checkbox" checked />
+            <input aria-label="摇一摇起占" id="toggle-shake" type="checkbox" checked />
             <span class="slider"></span>
           </label>
         </div>
@@ -128,8 +179,8 @@
 
         <div class="setting-row">
           <div>
-            <div class="setting-title">界面外观主题</div>
-            <div class="setting-desc">默认保持偏蓝调极简白，也可手动切换冷蓝深墨</div>
+            <div class="setting-title">界面主题</div>
+            <div class="setting-desc">手动切换深浅色</div>
           </div>
           <div class="seg-control">
             <button id="theme-light-btn" class="seg-btn active" type="button">蓝调白</button>
@@ -138,6 +189,7 @@
         </div>
       </section>
 
+      <h2 class="group-label">关于应用</h2>
       <section class="glass-card about-card">
         <div class="about-top">
           <div class="about-plaque" aria-hidden="true"><span>周</span><span>易</span></div>
@@ -147,7 +199,7 @@
           </div>
         </div>
         <p class="about-desc">
-          内置周易六十四卦（含全 64 卦大象传与朱熹变占法）、梅花易数、小六壬、大六壬、每日灵签与塔罗大阿卡纳完整离线引擎，专为小米 13 / 澎湃 OS 4 沉浸全面屏与触感体验优化。所有占卜记录仅保存于本机。
+          周易六十四卦、梅花易数、大小六壬、每日灵签与塔罗均可离线使用。最近 60 条记录和所问备忘仅保存在本机。
         </p>
       </section>
     </main>
@@ -155,33 +207,26 @@
 
   <!-- 底部 4 栏悬浮玻璃导航（自动避让小米小白条） -->
   <nav class="bottom-nav" aria-label="主导航">
-    <button class="nav-item active" data-tab="today">
-      <span class="nav-icon">☀</span>
+    <button class="nav-item active" data-tab="today" aria-current="page">
+      <svg class="icon" aria-hidden="true"><use href="#i-today"/></svg>
       <span class="nav-label">今日</span>
     </button>
     <button class="nav-item" data-tab="divine">
-      <span class="nav-icon">☰</span>
+      <svg class="icon" aria-hidden="true"><use href="#i-divine"/></svg>
       <span class="nav-label">占卜</span>
     </button>
     <button class="nav-item" data-tab="history">
-      <span class="nav-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="5" y="3" width="14" height="18" rx="2.5"></rect>
-          <line x1="8.5" y1="8.5" x2="15.5" y2="8.5"></line>
-          <line x1="8.5" y1="12.5" x2="15.5" y2="12.5"></line>
-          <line x1="8.5" y1="16.5" x2="13" y2="16.5"></line>
-        </svg>
-      </span>
+      <svg class="icon" aria-hidden="true"><use href="#i-history"/></svg>
       <span class="nav-label">记录</span>
     </button>
     <button class="nav-item" data-tab="settings">
-      <span class="nav-icon">⚙</span>
+      <svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>
       <span class="nav-label">设置</span>
     </button>
   </nav>
 
   <!-- 轻提示 Toast -->
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" role="status" class="toast hidden"></div>
 
   <script type="module" src="/js/app.js"></script>
 </body>
