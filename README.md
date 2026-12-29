@@ -29,17 +29,40 @@
 2. 在手机文件管理中点击 APK 安装（首次安装非应用商店来源应用时，按系统提示允许安装即可）。
 3. 打开即可纯离线使用，无需联网或注册账号。
 
-### 二、iPhone / iPad 使用
-提供两种方式，按需选择：
+### 二、iPhone / iPad 安装教程
 
-- **方式 A：Safari 添加到主屏幕（推荐，永久离线免续签）**
-  1. 用 iPhone **Safari** 打开本仓库的 GitHub Pages 地址：`https://xiexie-886.github.io/zhouyi/`（需在仓库 `Settings → Pages → Source` 中启用 `GitHub Actions`）。
-  2. 点击底部「分享」按钮 → 选择 **「添加到主屏幕」**。
-  3. 桌面将生成竖排「周易」图标，全屏打开且支持离线使用；首次使用摇一摇时按提示允许运动传感器权限即可。
+提供两种方式，**推荐优先使用方式 A（免电脑、永久离线不掉签）**；如需体验 iPhone 原生线性马达震动，可选方式 B。
 
-- **方式 B：原生 iOS 安装包（`.ipa`，支持原生线性马达震动）**
-  1. 打开仓库的 **Actions → Build iOS IPA (Unsigned)**，下载最新构建产物 `zhouyi-ios-unsigned.ipa`。
-  2. 使用 **AltStore / Sideloadly / 爱思助手** 等工具签名安装到 iPhone。
+#### 方式 A：Safari 添加到主屏幕（推荐 · 永久离线免续签）
+
+1. **开启静态页面托管（仓库维护者只需操作一次）**：
+   - **公开仓库（GitHub Pages）**：在仓库 `Settings → Pages → Build and deployment → Source` 中选择 **`GitHub Actions`**（注意：GitHub 免费账号仅支持公开仓库开启 Pages；若仓库为私有，可先在 `Settings → General → Danger Zone` 改为 Public）。
+   - **私有仓库替代方案**：使用 [Cloudflare Pages](https://pages.cloudflare.com/) 或 [Vercel](https://vercel.com/) 免费导入仓库，构建命令留空，输出目录填 `public` 即可获得 HTTPS 网址。
+2. **在 iPhone 上安装**：
+   - 使用 iPhone 自带的 **Safari 浏览器** 打开网址（例如 `https://xiexie-886.github.io/zhouyi/`）。
+   - 点击底部中间的 **「分享」图标**（带向上箭头的方框）。
+   - 向下滑动菜单，点击 **「添加到主屏幕」** → 点击右上角 **「添加」**。
+3. **完成使用**：
+   - 桌面会出现竖排「周易」图标，打开即为全屏无地址栏模式，支持飞行模式纯离线运行。
+   - 首次在设置或占卜页启用「摇一摇」时，按系统弹窗允许运动与方向传感器权限即可。
+
+#### 方式 B：安装原生 `.ipa` 包（支持 iPhone 原生 Taptic 震动）
+
+因为 Release 中的 `.ipa` 为未签名包，需通过 Windows / macOS 电脑配合个人免费 Apple ID 签名装入手机：
+
+1. **下载安装包**：前往本仓库 [Releases](https://github.com/Xiexie-886/zhouyi/releases) 页面，下载 `zhouyi-v*-ios-unsigned.ipa`。
+2. **签名并安装到手机（任选一种工具）**：
+   - **Sideloadly（推荐，轻量简洁）**：
+     1. 电脑安装 [Sideloadly](https://sideloadly.io/)（Windows 需已安装 iTunes 或 Apple Devices 驱动）。
+     2. 数据线连接 iPhone，在手机上点击「信任此电脑」。
+     3. 将 `.ipa` 文件拖入 Sideloadly，输入你的 Apple ID，点击 **Start** 并按提示输入密码与双重验证码，等待提示 `Done` 即安装完成。
+   - **爱思助手（中文界面）**：
+     1. 数据线连接 iPhone，打开爱思助手 →「工具箱」→「IPA 签名」→ 选择「使用 Apple ID 签名」。
+     2. 添加 `.ipa` 并完成签名，完成后点击「打开已签名 IPA 位置」，右键安装到手机即可。
+3. **首次打开授权（必做）**：
+   - **信任开发者证书**：打开 iPhone「设置」→「通用」→「VPN与设备管理」→ 点击你的 Apple ID 证书 → 点击 **「信任」**。
+   - **开启开发者模式**（iOS 16 及以上首次侧载需要）：打开「设置」→「隐私与安全性」→ 滑至最底部「开发者模式」→ 开启并按提示重启手机。
+4. **续签说明**：使用免费个人 Apple ID 签名的应用**有效期为 7 天**，到期后重新连接电脑签名覆盖安装即可（本地占卜记录不会丢失）；也可使用 [AltStore](https://altstore.io/) 实现同 Wi-Fi 下自动续签。
 
 ### 三、本地预览与自行构建
 
