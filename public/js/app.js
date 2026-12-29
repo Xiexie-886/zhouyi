@@ -947,11 +947,18 @@ function renderReading(reading) {
             .map(
               (c) => `
             <div class="tarot-card">
-              <div class="tarot-pos">${escapeHtml(c.position)} · ${escapeHtml(c.orientation)}</div>
-              <div class="tarot-emblem ${c.isReversed ? 'reversed' : ''}">${escapeHtml(c.glyph)}</div>
-              <div>
-                <div class="tarot-name">${escapeHtml(c.roman)} · ${escapeHtml(c.name)}</div>
-                <div class="tarot-en">${escapeHtml(c.en)} · ${escapeHtml(c.element)}元素 · ${escapeHtml(c.astro)}</div>
+              <div class="tarot-top-split">
+                <div class="tarot-img-wrap">
+                  <img class="tarot-img ${c.isReversed ? 'reversed' : ''}" src="${escapeHtml(c.image || `/assets/tarot/ar${String(c.id).padStart(2, '0')}.svg`)}" alt="${escapeHtml(c.name)}" />
+                </div>
+                <div class="tarot-meta">
+                  <div class="tarot-pos">${escapeHtml(c.position)}</div>
+                  <div class="tarot-name">${escapeHtml(c.roman)} · ${escapeHtml(c.name)}</div>
+                  <div><span class="luck-tag ${c.isReversed ? 'warn' : 'good'}">${escapeHtml(c.orientation)}</span></div>
+                  <div class="tarot-en">${escapeHtml(c.en)}</div>
+                  <div class="tarot-en">${escapeHtml(c.element)}元素 · ${escapeHtml(c.astro)}</div>
+                  <div class="tarot-en">${escapeHtml(c.keywords.join(' / '))}</div>
+                </div>
               </div>
               <div class="tarot-meaning">${escapeHtml(c.interpretation)}</div>
               <div class="tarot-sub-grid">
@@ -1109,10 +1116,6 @@ function bindEvents() {
       modeButtons.forEach((item) => {
         item.classList.toggle('active', item === button);
         item.setAttribute('aria-pressed', String(item === button));
-      });
-      document.querySelectorAll('.qt-sub').forEach((caption) => {
-        caption.dataset.quickLabel ??= caption.textContent;
-        caption.textContent = quickCast ? caption.dataset.quickLabel : caption.dataset.manual;
       });
     };
   });

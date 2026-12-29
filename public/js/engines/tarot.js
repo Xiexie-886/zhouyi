@@ -25,7 +25,10 @@ const RAW_MAJOR_ARCANA = [
   { id: 21, roman: 'XXI', name: '世界', en: 'The World', glyph: '◎', element: '土', astro: '土星', keywords: ['圆满', '整合', '新周期'], upright: '一个重要周期的圆满收官与成就感。所有拼图终于归位，庆祝此刻的收获，也准备迈向更广阔的舞台。', reversed: '距离圆满仅差临门一脚，仍有细节待收尾。耐心把最后一步做完，切忌功亏一篑。', careerUp: '大功告成、项目圆满交付，视野与平台同步升级，适合总结庆祝。', careerRev: '检查最后 10% 的收尾细节，补齐闭环即可迎来圆满。', loveUp: '彼此契合完整、归属感满满，关系进入稳定幸福的成熟期。', loveRev: '把悬而未决的小事坦诚收尾，关系就能顺畅迈入新篇。', wealthUp: '阶段性财务目标达成，资源整合顺畅，收获丰厚。', wealthRev: '耐心完成最后一步结算或核对，莫在临门一脚松懈。' },
 ];
 
-export const MAJOR_ARCANA = RAW_MAJOR_ARCANA;
+export const MAJOR_ARCANA = RAW_MAJOR_ARCANA.map((c) => ({
+  ...c,
+  image: `/assets/tarot/ar${String(c.id).padStart(2, '0')}.svg`,
+}));
 
 function buildSpreadSynthesis(cards) {
   if (cards.length === 1) {
