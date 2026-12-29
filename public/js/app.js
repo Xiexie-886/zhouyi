@@ -1,3 +1,4 @@
+import { hexagramGuide, practiceNotes } from './reading-guide.js';
 import {
   STEMS,
   BRANCHES,
@@ -263,8 +264,15 @@ function renderRitualPanel() {
 
     els.ritualPanel.innerHTML = `
       <div class="ritual-header">
-        <h2>铜钱六爻</h2>
-        <p class="muted">${state.prefs.shake ? '点按按钮或轻摇手机' : '点按下方按钮'}，从初爻起，六次成卦</p>
+        ${emblem}
+        <h2>周易六十四卦</h2>
+        <p class="muted">${state.prefs.shake ? '点按按钮或轻摇手机' : '点按下方按钮'}，从初爻起，六次成卦。</p>
+        <div class="controls-row">
+          <button id="btn-toss-once" class="btn btn-primary" ${count >= 6 ? 'disabled' : ''}>
+            ${count < 6 ? `摇第 ${count + 1} 爻` : '六爻已成'}
+          </button>
+          <button id="btn-toss-quick" class="btn btn-soft">一键起卦</button>
+        </div>
       </div>
       <div class="coins-stage">
         ${coinsData
@@ -279,7 +287,8 @@ function renderRitualPanel() {
           .join('')}
       </div>
       <div class="progress-heading">
-        <span>起卦进度</span><span>${count} / 6</span>
+        <span>起卦进度 · ${count} / 6</span>
+        <button id="btn-toss-reset" class="link-btn" ${count ? '' : 'disabled'}>重新开始</button>
       </div>
       <div class="throw-progress" aria-label="六爻进度">
         ${LINE_POSITIONS.map((pos, i) => {
@@ -291,13 +300,6 @@ function renderRitualPanel() {
             <span>${t ? t.label : i === count ? '待摇' : '—'}</span>
           </div>`;
         }).join('')}
-      </div>
-      <div class="toss-controls">
-        <button id="btn-toss-once" class="btn btn-primary" ${count >= 6 ? 'disabled' : ''}>
-          ${count < 6 ? `摇第 ${count + 1} 爻` : '六爻已成'}
-        </button>
-        <button id="btn-toss-quick" class="btn btn-soft">一键起卦</button>
-        <button id="btn-toss-reset" class="btn btn-outline">重新开始</button>
       </div>
     `;
 
@@ -601,6 +603,38 @@ function renderHexCard(hex, subtitle, isPrimary = false, movingSet = new Set()) 
   `;
 }
 
+function renderNoteRows(rows) {
+  return rows.map(([label, text]) => `
+    <div class="guide-row">
+      <strong>${escapeHtml(label)}</strong>
+      <p>${escapeHtml(text)}</p>
+    </div>`).join('');
+}
+
+function renderGuide(reading) {
+  const { title, example, question, details, lines, outlook } = hexagramGuide(reading);
+  return `
+    <section class="reading-guide">
+      <div class="guide-kicker">${escapeHtml(reading.title)} · 白话解读</div>
+      <h3>${escapeHtml(title)}</h3>
+      <p>${escapeHtml(example)}</p>
+      <div class="guide-question">${escapeHtml(question)}</div>
+      ${outlook ? renderNoteRows([[`${outlook[0]} · ${outlook[1]}`, outlook[2]]]) : ''}
+      <details class="guide-more">
+        <summary>推演依据${lines.length ? ` · ${lines.length} 爻动` : ' · 静卦'}</summary>
+        ${renderNoteRows(details)}
+        ${lines.length ? `<h4>动爻的生活举例</h4>${renderNoteRows(lines)}` : ''}
+      </details>
+    </section>`;
+}
+
+function renderPractice(reading) {
+  return `<details class="guide-more practice-notes" open>
+    <summary>${({ xiaoliuren: '三宫逐步解读', daliuren: '三传中值得核对的事', lingqian: '签诗与日常', tarot: '结合牌面想一想' })[reading.system]}</summary>
+    ${renderNoteRows(practiceNotes(reading))}
+  </details>`;
+}
+
 function renderReading(reading) {
   els.resultPanel.classList.remove('hidden');
 
@@ -609,6 +643,7 @@ function renderReading(reading) {
     const d = reading.primary.domains;
     els.resultPanel.innerHTML = `
       <div class="glass-card">
+        ${renderGuide(reading)}
         <div class="highlight-banner">
           <strong>${escapeHtml(reading.title)} · ${escapeHtml(reading.zhuXi.ruleTitle)}</strong>
           <div style="margin-top:4px;font-size:13px;">${escapeHtml(reading.zhuXi.ruleDetail)}</div>
@@ -673,6 +708,7 @@ function renderReading(reading) {
     const m = reading.mutualAnalysis;
     els.resultPanel.innerHTML = `
       <div class="glass-card">
+        ${renderGuide(reading)}
         <div class="tiyong-diagram">
           <div class="tiyong-node is-ti">
             <div class="muted">体卦（己）</div>
@@ -745,6 +781,7 @@ function renderReading(reading) {
             )
             .join('')}
         </div>
+        ${renderPractice(reading)}
         <div class="poem-box" style="font-size:15px;">${escapeHtml(g.verse)}</div>
         <p style="margin:6px 0;font-size:13.5px;"><strong>终宫总断：</strong>${escapeHtml(g.meaning)}</p>
         <div class="xiang-zhuan">行动与化解锦囊：${escapeHtml(g.tips)}</div>
@@ -788,6 +825,7 @@ function renderReading(reading) {
           <span class="luck-tag ${luckClass(reading.tone)}" style="margin-left:8px;">${escapeHtml(reading.tone)}</span>
           <div style="margin-top:5px;font-size:13px;">${escapeHtml(reading.analysis)}</div>
         </div>
+        ${renderPractice(reading)}
         <div class="dlr-layout">
           <div>
             <h3 class="section-title">天地盘与十二天将</h3>
@@ -878,6 +916,7 @@ function renderReading(reading) {
         <div class="poem-box">${s.poem.map((line) => `<div>${escapeHtml(line).replace('，', '，<wbr>')}</div>`).join('')}</div>
         <div class="xiang-zhuan">【解曰】${escapeHtml(s.jieYue)}</div>
         <p style="margin:8px 0;font-size:13.5px;"><strong>签意白话：</strong>${escapeHtml(s.meaning)}</p>
+        ${renderPractice(reading)}
         <div class="yiji-row">
           <div class="yiji-box"><strong style="color:var(--good);">✦ 今日宜</strong><div style="margin-top:4px;">${escapeHtml(s.yi.join(' · '))}</div></div>
           <div class="yiji-box"><strong style="color:var(--warn);">✕ 今日忌</strong><div style="margin-top:4px;">${escapeHtml(s.ji.join(' · '))}</div></div>
@@ -902,6 +941,7 @@ function renderReading(reading) {
           <strong>牌阵综合能量总评</strong>
           <div style="margin-top:4px;font-size:13px;">${escapeHtml(reading.synthesis)}</div>
         </div>
+        ${renderPractice(reading)}
         <div class="tarot-grid">
           ${reading.cards
             .map(
@@ -1060,35 +1100,38 @@ function bindEvents() {
     };
   });
 
-  // 今日快捷打卡
-  document.querySelectorAll('[data-quick]').forEach((btn) => {
-    btn.onclick = () => {
-      const sys = btn.dataset.quick;
-      triggerHaptic('medium');
-      switchTab('divine');
-      switchSystem(sys, true);
-      if (sys === 'zhouyi') {
-        const reading = castZhouYiQuick();
-        state.zhouyiThrows = reading.throws;
-        renderRitualPanel();
-        animateCoins();
-        showReading(reading, true);
-      } else if (sys === 'lingqian') {
-        performDrawStick();
-      } else if (sys === 'xiaoliuren') {
-        showReading(castXiaoLiuRenByTime(new Date()), true);
-      } else if (sys === 'tarot') {
-        showReading(drawTarot('single'), true);
-      }
+  // 两种入口共用同一组卡片，自选模式只打开面板。
+  const modeButtons = document.querySelectorAll('.quick-section [data-mode]');
+  let quickCast = true;
+  modeButtons.forEach((button) => {
+    button.onclick = () => {
+      quickCast = button.dataset.mode === 'quick';
+      modeButtons.forEach((item) => {
+        item.classList.toggle('active', item === button);
+        item.setAttribute('aria-pressed', String(item === button));
+      });
+      document.querySelectorAll('.qt-sub').forEach((caption) => {
+        caption.dataset.quickLabel ??= caption.textContent;
+        caption.textContent = quickCast ? caption.dataset.quickLabel : caption.dataset.manual;
+      });
     };
   });
 
-  // 全部体系跳转
-  document.querySelectorAll('[data-goto-system]').forEach((btn) => {
+  const quickActions = {
+    zhouyi: 'btn-toss-quick',
+    meihua: 'btn-mh-time',
+    xiaoliuren: 'btn-xlr-time',
+    daliuren: 'btn-dlr-now',
+    lingqian: 'btn-draw-stick',
+    tarot: 'btn-tarot-1',
+  };
+  document.querySelectorAll('[data-quick]').forEach((btn) => {
     btn.onclick = () => {
-      triggerHaptic('light');
+      const sys = btn.dataset.quick;
       switchTab('divine');
-      switchSystem(btn.dataset.gotoSystem, true);
+      switchSystem(sys);
+      if (quickCast) document.getElementById(quickActions[sys]).click();
+      else triggerHaptic('light');
     };
   });
 
