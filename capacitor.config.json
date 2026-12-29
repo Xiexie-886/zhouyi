@@ -1,0 +1,16 @@
+{
+  "appId": "com.zhouyi.daily",
+  "appName": "周易",
+  "webDir": "public",
+  "android": {
+    "backgroundColor": "#edf3fa",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": true,
+      "style": "LIGHT",
+      "backgroundColor": "#edf3fa"
+    }
+  }
+}
