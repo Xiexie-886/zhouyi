@@ -28,6 +28,8 @@ import {
   triggerHaptic,
   syncStatusBar,
   initShakeListener,
+  requestMotionPermissionIfNeeded,
+  registerOfflinePwa,
 } from './mobile-bridge.js';
 
 const HISTORY_KEY = 'suangua_history_v2';
@@ -253,13 +255,13 @@ function renderRitualPanel() {
     const coinsData = last
       ? last.coins.map((c) => ({
           isYang: c === 3,
-          src: c === 3 ? '/assets/coins/coin-back.png' : '/assets/coins/coin-front.png',
+          src: c === 3 ? './assets/coins/coin-back.png' : './assets/coins/coin-front.png',
           label: c === 3 ? '背 · 阳' : '字 · 阴',
         }))
       : [
-          { isYang: false, src: '/assets/coins/coin-front.png', label: '乾隆通宝' },
-          { isYang: true, src: '/assets/coins/coin-back.png', label: '满文铜背' },
-          { isYang: false, src: '/assets/coins/coin-front.png', label: '乾隆通宝' },
+          { isYang: false, src: './assets/coins/coin-front.png', label: '乾隆通宝' },
+          { isYang: true, src: './assets/coins/coin-back.png', label: '满文铜背' },
+          { isYang: false, src: './assets/coins/coin-front.png', label: '乾隆通宝' },
         ];
 
     els.ritualPanel.innerHTML = `
@@ -949,7 +951,7 @@ function renderReading(reading) {
             <div class="tarot-card">
               <div class="tarot-top-split">
                 <div class="tarot-img-wrap">
-                  <img class="tarot-img ${c.isReversed ? 'reversed' : ''}" src="${escapeHtml(c.image || `/assets/tarot/ar${String(c.id).padStart(2, '0')}.svg`)}" alt="${escapeHtml(c.name)}" />
+                  <img class="tarot-img ${c.isReversed ? 'reversed' : ''}" src="${escapeHtml(c.image || `./assets/tarot/ar${String(c.id).padStart(2, '0')}.svg`)}" alt="${escapeHtml(c.name)}" />
                 </div>
                 <div class="tarot-meta">
                   <div class="tarot-pos">${escapeHtml(c.position)}</div>
@@ -1164,8 +1166,9 @@ function bindEvents() {
     showToast(state.prefs.haptics ? '已开启触感震动' : '已关闭触感震动');
   };
 
-  els.toggleShake.onchange = () => {
+  els.toggleShake.onchange = async () => {
     state.prefs = savePrefs({ shake: els.toggleShake.checked });
+    if (state.prefs.shake) await requestMotionPermissionIfNeeded();
     if (['zhouyi', 'lingqian'].includes(state.activeSystem)) renderRitualPanel();
     triggerHaptic('light');
     showToast(state.prefs.shake ? '已开启摇一摇起卦' : '已关闭摇一摇');
@@ -1184,6 +1187,7 @@ function bindEvents() {
   };
 
   initShakeListener(handleDeviceShake);
+  registerOfflinePwa();
 }
 
 // 初始化

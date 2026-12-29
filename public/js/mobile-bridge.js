@@ -82,6 +82,35 @@ export async function syncStatusBar(theme) {
 }
 
 /**
+ * iOS 13+ Safari / PWA 运动传感器权限请求（必须在用户手势事件内触发）
+ */
+export async function requestMotionPermissionIfNeeded() {
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+    try {
+      const state = await DeviceMotionEvent.requestPermission();
+      return state === 'granted';
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * 网页 / iPhone PWA 模式下注册离线 Service Worker（原生 Capacitor 容器内跳过）
+ */
+export function registerOfflinePwa() {
+  const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
+  if (isNative || !('serviceWorker' in navigator)) return;
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+    return;
+  }
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+/**
  * 摇一摇手机监听器（加速度阈值 + 1.4s 防抖冷却）
  */
 export function initShakeListener(onShake) {
@@ -89,6 +118,20 @@ export function initShakeListener(onShake) {
   let lastY = null;
   let lastZ = null;
   let lastTrigger = 0;
+
+  // iOS 13+ 首次点击页面时自动申请一次运动传感器权限
+  let motionPermRequested = false;
+  const askOnceOnGesture = () => {
+    if (motionPermRequested) return;
+    motionPermRequested = true;
+    if (loadPrefs().shake) {
+      requestMotionPermissionIfNeeded();
+    }
+    window.removeEventListener('touchend', askOnceOnGesture);
+  };
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+    window.addEventListener('touchend', askOnceOnGesture, { passive: true });
+  }
 
   const handler = (event) => {
     const prefs = loadPrefs();

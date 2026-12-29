@@ -6,6 +6,11 @@
     "backgroundColor": "#edf3fa",
     "allowMixedContent": false
   },
+  "ios": {
+    "backgroundColor": "#edf3fa",
+    "contentInset": "never",
+    "preferredContentMode": "mobile"
+  },
   "plugins": {
     "StatusBar": {
       "overlaysWebView": true,

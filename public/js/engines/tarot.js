@@ -27,7 +27,7 @@ const RAW_MAJOR_ARCANA = [
 
 export const MAJOR_ARCANA = RAW_MAJOR_ARCANA.map((c) => ({
   ...c,
-  image: `/assets/tarot/ar${String(c.id).padStart(2, '0')}.svg`,
+  image: `./assets/tarot/ar${String(c.id).padStart(2, '0')}.svg`,
 }));
 
 function buildSpreadSynthesis(cards) {
