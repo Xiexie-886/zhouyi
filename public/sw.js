@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zhouyi-offline-v1';
+const CACHE_NAME = 'zhouyi-offline-v1.0.1';
 
 const TAROT_ASSETS = Array.from({ length: 22 }, (_, i) => `./assets/tarot/ar${String(i).padStart(2, '0')}.svg`);
 
@@ -12,6 +12,11 @@ const CORE_ASSETS = [
   './css/style.css',
   './js/app.js',
   './js/mobile-bridge.js',
+  './js/reading-guide.js',
+  './js/practical-reading.js',
+  './js/reading-topics.js',
+  './js/yao-text.js',
+  './js/yao-guide.js',
   './js/engines/calendar.js',
   './js/engines/yijing-data.js',
   './js/engines/zhouyi.js',
@@ -36,7 +41,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('zhouyi-offline-') && k !== CACHE_NAME).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

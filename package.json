@@ -1,11 +1,11 @@
 {
   "name": "suangua",
-  "version": "0.1.0",
+  "version": "1.0.1",
   "description": "每日算卦 - 周易六十四卦 / 梅花易数 / 大小六壬 / 灵签 / 塔罗 网页原型",
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node scripts/test-engines.mjs",
+    "test": "node scripts/test-engines.mjs && node scripts/test-readings.mjs",
     "icons": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/generate-icons.ps1",
     "cap:sync": "npx cap sync android"
   },

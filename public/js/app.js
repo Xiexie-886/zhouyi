@@ -1,4 +1,5 @@
-import { hexagramGuide, practiceNotes } from './reading-guide.js';
+import { buildPracticalReading, hexagramPerspectives, zhouyiFocus } from './practical-reading.js';
+import { TOPICS } from './reading-topics.js';
 import {
   STEMS,
   BRANCHES,
@@ -613,70 +614,149 @@ function renderNoteRows(rows) {
     </div>`).join('');
 }
 
-function renderGuide(reading) {
-  const { title, example, question, details, lines, outlook } = hexagramGuide(reading);
-  return `
-    <section class="reading-guide">
-      <div class="guide-kicker">${escapeHtml(reading.title)} · 白话解读</div>
-      <h3>${escapeHtml(title)}</h3>
-      <p>${escapeHtml(example)}</p>
-      <div class="guide-question">${escapeHtml(question)}</div>
-      ${outlook ? renderNoteRows([[`${outlook[0]} · ${outlook[1]}`, outlook[2]]]) : ''}
-      <details class="guide-more">
-        <summary>推演依据${lines.length ? ` · ${lines.length} 爻动` : ' · 静卦'}</summary>
-        ${renderNoteRows(details)}
-        ${lines.length ? `<h4>动爻的生活举例</h4>${renderNoteRows(lines)}` : ''}
-      </details>
-    </section>`;
+function renderReadingPicture(reading) {
+  const heading = `<div class="guide-kicker">${SYSTEM_LABELS[reading.system]}</div>
+    <h2 id="reading-title">${escapeHtml(reading.title)}</h2>`;
+  let picture = '';
+  if (reading.primary) {
+    const moving = new Set(reading.system === 'zhouyi' ? reading.movingIndexes : [reading.moveIdx]);
+    picture = `<div class="reading-symbols">
+      ${[['本卦', reading.primary], ['互卦', reading.mutual], ['变卦', reading.changed]].map(([label, hex], i) => `
+        <div class="reading-symbol ${i === 0 ? 'is-primary' : ''}">
+          <span class="muted">${!hex ? '无变卦' : label}</span>
+          ${hex ? renderHexagramSvg(hex.lines, i === 0 ? moving : new Set()) : '<div class="still-glyph" aria-hidden="true">—</div>'}
+          <strong>${escapeHtml(hex?.fullName ?? '六爻皆静')}</strong>
+        </div>`).join('')}
+    </div>`;
+  } else if (reading.system === 'xiaoliuren' || reading.system === 'daliuren') {
+    const stages = reading.stages?.map(s => [s.role.split('（')[0], s.god.name, s.god.element])
+      ?? reading.threeChuan.map(t => [t.label.slice(0, 2), t.branch + ' · ' + t.general.name, t.isKong ? '旬空' : t.relation]);
+    picture = `<div class="reading-symbols">${stages.map(([label, value, caption]) => `
+      <div class="reading-symbol"><span class="muted">${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong><span class="muted">${escapeHtml(caption)}</span></div>`).join('')}</div>`;
+  } else if (reading.system === 'lingqian') {
+    picture = `<div class="reading-lot"><span class="seal">第${reading.stick.id}签</span>
+      <div>${reading.stick.poem.map(line => `<div>${escapeHtml(line).replace('，','，<wbr>')}</div>`).join('')}</div></div>`;
+  } else {
+    picture = `<div class="reading-symbols reading-cards ${reading.cards.length === 1 ? 'single-card' : ''}">${reading.cards.map(c => `
+      <div class="reading-symbol"><span class="muted">${escapeHtml(c.position.split(' · ')[0])}</span>
+        <img class="tarot-img ${c.isReversed ? 'reversed' : ''}" src="${escapeHtml(c.image || `./assets/tarot/ar${String(c.id).padStart(2, '0')}.svg`)}" alt="${escapeHtml(c.name + c.orientation)}" />
+        <strong>${escapeHtml(c.name)} <small>${escapeHtml(c.orientation)}</small></strong>
+      </div>`).join('')}</div>`;
+  }
+  return `<header class="reading-picture">${heading}${picture}</header>`;
 }
 
-function renderPractice(reading) {
-  return `<details class="guide-more practice-notes" open>
-    <summary>${({ xiaoliuren: '三宫逐步解读', daliuren: '三传中值得核对的事', lingqian: '签诗与日常', tarot: '结合牌面想一想' })[reading.system]}</summary>
-    ${renderNoteRows(practiceNotes(reading))}
+function renderPracticalContent(reading, topic, scene) {
+  const report = buildPracticalReading(reading, topic, scene);
+  return `
+    <div class="guide-kicker">${escapeHtml(report.scene)} · ${escapeHtml(report.touchstone)}</div>
+    <h3>${escapeHtml(report.headline)}</h3>
+    <p>${escapeHtml(report.direction)}</p>
+    <p class="reading-reason muted">${escapeHtml(report.evidence)}</p>
+    <div class="guide-question"><strong>现在可以做</strong><p>${escapeHtml(report.action)}</p></div>
+    <details class="guide-more reading-body">
+      <summary>展开完整解读</summary>
+      ${renderNoteRows([[report.title, report.opening], ...report.factors])}
+      <h4>${reading.system === 'lingqian' ? '从签诗到现实' : '各阶段怎么读'}</h4>
+      <ol class="reading-stages">
+        ${report.phases.map(([stage, name, text, suggestion]) => `<li>
+          <span class="muted">${escapeHtml(stage)}</span>
+          <strong>${escapeHtml(name)}</strong>
+          <p>${escapeHtml(text)}</p>
+          ${suggestion !== report.direction ? `<p>${escapeHtml(suggestion)}</p>` : ''}
+        </li>`).join('')}
+      </ol>
+      ${renderNoteRows([
+        ['自查', report.question],
+        ['后续怎么验证', report.checkpoint],
+        ['何时重新判断', `可以留意这个信号：${report.cue}。${report.review}`],
+        ...report.details,
+      ])}
+    </details>
+    <p class="reading-disclaimer muted">以上为文化体验与自我复盘提示。现实决定请依据可核实的信息。</p>`;
+}
+
+function renderPracticalPanel(reading) {
+  return `<section class="reading-guide" aria-labelledby="practical-reading-title">
+    <div class="reading-tools">
+      <h3 id="practical-reading-title">白话解读</h3>
+      <label class="reading-scene">具体事项
+        <select id="reading-scene">${TOPICS[0][2].map((s, i) => `<option value="${i}">${escapeHtml(s.label)}</option>`).join('')}</select>
+      </label>
+    </div>
+    <div class="reading-topics" role="group" aria-label="解读方向">
+      ${TOPICS.map(([, label], i) => `<button type="button" data-reading-topic="${i}" aria-pressed="${i === 0}">${escapeHtml(label)}</button>`).join('')}
+    </div>
+    <div id="practical-content" aria-live="polite">${renderPracticalContent(reading, 0, 0)}</div>
+  </section>`;
+}
+
+function bindPracticalPanel(reading) {
+  const sceneControl = document.getElementById('reading-scene');
+  const content = document.getElementById('practical-content');
+  const buttons = els.resultPanel.querySelectorAll('[data-reading-topic]');
+  let topic = 0;
+  const update = () => {
+    const wasOpen = content.querySelector('.reading-body').open;
+    content.innerHTML = renderPracticalContent(reading, topic, Number(sceneControl.value));
+    content.querySelector('.reading-body').open = wasOpen;
+  };
+  buttons.forEach(btn => btn.addEventListener('click', () => {
+    const next = Number(btn.dataset.readingTopic);
+    if (next === topic) return;
+    topic = next;
+    buttons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    sceneControl.replaceChildren(...TOPICS[topic][2].map((s, i) => new Option(s.label, i)));
+    update();
+  }));
+  sceneControl.addEventListener('change', update);
+}
+
+function renderTraditionFocus(reading) {
+  const f = zhouyiFocus(reading);
+  const quoteRows = rows => rows.map(([name, quote, gloss, position]) => `
+    <div class="guide-row yao-quote">
+      <strong>${escapeHtml(name)}</strong>
+      <blockquote>${escapeHtml(quote)}</blockquote><p>${escapeHtml(gloss)}</p>
+      ${position ? `<p class="muted">${escapeHtml(position)}</p>` : ''}
+    </div>`).join('');
+  return `<section class="highlight-banner">
+    <strong>${escapeHtml(f.label)}</strong><p>${escapeHtml(f.summary)}</p>
+    ${quoteRows(f.rows)}
+    ${f.auxiliary.length ? `<details class="guide-more"><summary>本卦变动位置与爻辞</summary>${quoteRows(f.auxiliary)}</details>` : ''}
+  </section>`;
+}
+
+function renderPerspectives(hex) {
+  const notes = hexagramPerspectives(hex).map(([label, h], i) => [
+    `${label} · ${h.fullName}`,
+    `${i === 0 ? '把本卦每一爻的阴阳互换' : '把本卦自上而下倒过来排列'}所得。${h.summary}${h.advice}`,
+  ]);
+  return `<details class="guide-more"><summary>补充视角 · 错卦与综卦</summary>
+    <p class="muted">从相反条件与另一观察位置补充思考，主断仍依据本次变占取法。</p>
+    ${renderNoteRows(notes)}
   </details>`;
 }
 
 function renderReading(reading) {
   els.resultPanel.classList.remove('hidden');
+  const intro = renderReadingPicture(reading) + renderPracticalPanel(reading);
+  const traditional = (name) => `<details class="guide-more reading-traditional"><summary>${name}</summary>`;
 
   if (reading.system === 'zhouyi') {
     const movingSet = new Set(reading.movingIndexes);
     const d = reading.primary.domains;
     els.resultPanel.innerHTML = `
       <div class="glass-card">
-        ${renderGuide(reading)}
-        <div class="highlight-banner">
-          <strong>${escapeHtml(reading.title)} · ${escapeHtml(reading.zhuXi.ruleTitle)}</strong>
-          <div style="margin-top:4px;font-size:13px;">${escapeHtml(reading.zhuXi.ruleDetail)}</div>
-        </div>
+        ${intro}
+        ${traditional('卦象介绍与传统推演')}
+        ${renderTraditionFocus(reading)}
         <div class="hex-grid">
           ${renderHexCard(reading.primary, '本卦', true, movingSet)}
           ${renderHexCard(reading.mutual, '互卦', false)}
           ${renderHexCard(reading.changed, '变卦', false)}
         </div>
-        ${
-          reading.zhuXi.lineNotes.length
-            ? `
-          <div class="section-block">
-            <h3 class="section-title">关键爻位与当位解析</h3>
-            <div class="domain-grid">
-              ${reading.zhuXi.lineNotes
-                .map(
-                  (ln) => `
-                <div class="domain-item">
-                  <strong>${escapeHtml(ln.position)}（${escapeHtml(ln.yaoLabel)} · ${escapeHtml(ln.stage)}）</strong>
-                  <div class="muted" style="margin:2px 0 4px;">${escapeHtml(ln.dangWeiText)}</div>
-                  <div>${escapeHtml(ln.note)}</div>
-                </div>
-              `
-                )
-                .join('')}
-            </div>
-          </div>
-        `
-            : ''
-        }
+        ${renderPerspectives(reading.primary)}
         <div class="section-block">
           <h3 class="section-title">本 · 互 · 变 三阶段推演</h3>
           <div class="stage-grid">
@@ -702,6 +782,7 @@ function renderReading(reading) {
             <div class="domain-item"><strong>行动决策：</strong>${escapeHtml(d.decision)}</div>
           </div>
         </div>
+        </details>
       </div>
     `;
   } else if (reading.system === 'meihua') {
@@ -710,7 +791,8 @@ function renderReading(reading) {
     const m = reading.mutualAnalysis;
     els.resultPanel.innerHTML = `
       <div class="glass-card">
-        ${renderGuide(reading)}
+        ${intro}
+        ${traditional('卦象介绍与传统推演')}
         <div class="tiyong-diagram">
           <div class="tiyong-node is-ti">
             <div class="muted">体卦（己）</div>
@@ -757,6 +839,7 @@ function renderReading(reading) {
           </div>
           <div class="domain-item" style="margin-top:9px;">${escapeHtml(reading.domains.sign)}</div>
         </div>
+        </details>
       </div>
     `;
   } else if (reading.system === 'xiaoliuren') {
@@ -764,6 +847,8 @@ function renderReading(reading) {
     const fa = reading.flowAnalysis;
     els.resultPanel.innerHTML = `
       <div class="glass-card">
+        ${intro}
+        ${traditional('三宫介绍与传统断法')}
         <div class="highlight-banner">
           <strong>${escapeHtml(reading.title)}</strong>
           <div class="muted" style="margin-top:2px;">${escapeHtml(reading.sourceLabel)}</div>
@@ -783,7 +868,6 @@ function renderReading(reading) {
             )
             .join('')}
         </div>
-        ${renderPractice(reading)}
         <div class="poem-box" style="font-size:15px;">${escapeHtml(g.verse)}</div>
         <p style="margin:6px 0;font-size:13.5px;"><strong>终宫总断：</strong>${escapeHtml(g.meaning)}</p>
         <div class="xiang-zhuan">行动与化解锦囊：${escapeHtml(g.tips)}</div>
@@ -806,6 +890,7 @@ function renderReading(reading) {
             <div class="domain-item"><strong>健康身心：</strong>${escapeHtml(g.domains.health)}</div>
           </div>
         </div>
+        </details>
       </div>
     `;
   } else if (reading.system === 'daliuren') {
@@ -822,12 +907,13 @@ function renderReading(reading) {
     };
     els.resultPanel.innerHTML = `
       <div class="glass-card">
+        ${intro}
+        ${traditional('专业课盘与传统断法')}
         <div class="highlight-banner">
           <strong>${escapeHtml(reading.methodName)}</strong>
           <span class="luck-tag ${luckClass(reading.tone)}" style="margin-left:8px;">${escapeHtml(reading.tone)}</span>
           <div style="margin-top:5px;font-size:13px;">${escapeHtml(reading.analysis)}</div>
         </div>
-        ${renderPractice(reading)}
         <div class="dlr-layout">
           <div>
             <h3 class="section-title">天地盘与十二天将</h3>
@@ -901,6 +987,7 @@ function renderReading(reading) {
             <div class="domain-item"><strong>行动策略：</strong>${escapeHtml(reading.domains.action)}</div>
           </div>
         </div>
+        </details>
       </div>
     `;
   } else if (reading.system === 'lingqian') {
@@ -908,6 +995,8 @@ function renderReading(reading) {
     const xj = s.xianJi;
     els.resultPanel.innerHTML = `
       <div class="glass-card">
+        ${intro}
+        ${traditional('签诗典故与传统解曰')}
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
           <div>
             <h2 style="margin:0;font-family:var(--font-serif);font-size:20px;">第 ${s.id} 签 · ${escapeHtml(s.title)}</h2>
@@ -918,7 +1007,6 @@ function renderReading(reading) {
         <div class="poem-box">${s.poem.map((line) => `<div>${escapeHtml(line).replace('，', '，<wbr>')}</div>`).join('')}</div>
         <div class="xiang-zhuan">【解曰】${escapeHtml(s.jieYue)}</div>
         <p style="margin:8px 0;font-size:13.5px;"><strong>签意白话：</strong>${escapeHtml(s.meaning)}</p>
-        ${renderPractice(reading)}
         <div class="yiji-row">
           <div class="yiji-box"><strong style="color:var(--good);">✦ 今日宜</strong><div style="margin-top:4px;">${escapeHtml(s.yi.join(' · '))}</div></div>
           <div class="yiji-box"><strong style="color:var(--warn);">✕ 今日忌</strong><div style="margin-top:4px;">${escapeHtml(s.ji.join(' · '))}</div></div>
@@ -934,16 +1022,18 @@ function renderReading(reading) {
             <div class="domain-item"><strong>健康心态：</strong>${escapeHtml(xj.health)}</div>
           </div>
         </div>
+        </details>
       </div>
     `;
   } else if (reading.system === 'tarot') {
     els.resultPanel.innerHTML = `
       <div class="glass-card">
+        ${intro}
+        ${traditional('牌面介绍与牌阵详解')}
         <div class="highlight-banner">
           <strong>牌阵综合能量总评</strong>
           <div style="margin-top:4px;font-size:13px;">${escapeHtml(reading.synthesis)}</div>
         </div>
-        ${renderPractice(reading)}
         <div class="tarot-grid">
           ${reading.cards
             .map(
@@ -973,9 +1063,11 @@ function renderReading(reading) {
             )
             .join('')}
         </div>
+        </details>
       </div>
     `;
   }
+  bindPracticalPanel(reading);
 }
 
 function showReading(reading, recordToHistory = false) {

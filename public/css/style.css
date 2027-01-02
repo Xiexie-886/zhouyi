@@ -500,6 +500,82 @@ button { cursor: pointer; font-family: inherit; }
 .guide-more[open] summary::after { transform: rotate(225deg); }
 .guide-more h4 { border-top: 1px solid var(--border); padding-top: 12px; margin: 12px 0; color: var(--primary); }
 
+/* 结果顺序：卦象、事项解读、传统推演 */
+.reading-picture {
+  padding: 15px;
+  margin-bottom: 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: linear-gradient(150deg, var(--primary-soft), var(--card-solid));
+}
+.reading-picture h2 { margin: 4px 0 12px; font: 700 22px/1.45 var(--font-serif); }
+.reading-symbols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.reading-symbol {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 2px;
+  text-align: center;
+  border-radius: 10px;
+}
+.reading-symbol.is-primary { background: var(--card-solid); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.reading-symbol strong { font-size: 13px; }
+.reading-symbol small { font-size: 11px; color: var(--text-muted); }
+.reading-symbol .hex-svg { width: min(100%, 82px); aspect-ratio: 118/116; }
+.still-glyph { display: grid; place-items: center; height: min(20vw, 80px); color: var(--text-muted); }
+.reading-lot { display: flex; align-items: center; justify-content: center; gap: 13px; font: 600 15px/1.9 var(--font-serif); }
+.reading-lot .seal { flex-shrink: 0; }
+.reading-lot div { text-wrap: balance; }
+.reading-cards .tarot-img { width: min(100%, 96px); height: auto; aspect-ratio: 5/8; object-fit: contain; }
+.reading-cards.single-card { grid-template-columns: 1fr; }
+.reading-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; justify-content: space-between; }
+.reading-tools h3 { margin: 0; }
+.reading-scene { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 12px; }
+.reading-scene select {
+  min-height: 44px;
+  max-width: 136px;
+  background: var(--card-solid);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0 7px;
+  font: 600 13px var(--font-sans);
+}
+.reading-topics { display: flex; overflow-x: auto; gap: 6px; padding: 8px 2px 12px; margin-bottom: 6px; scrollbar-width: thin; }
+.reading-topics button {
+  white-space: nowrap;
+  min-height: 44px;
+  padding: 0 11px;
+  background: var(--card-solid);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.reading-topics button[aria-pressed="true"] { background: var(--primary-soft); color: var(--accent); border-color: var(--border-strong); font-weight: 700; }
+.reading-stages { list-style: none; padding: 0; margin: 0; }
+.reading-stages li { padding: 8px 10px; border-left: 2px solid var(--border-strong); }
+.reading-stages li p { font-size: 13.5px; color: var(--text-muted); padding: 3px 0; }
+.reading-stages li .muted { margin-right: 7px; }
+.reading-guide .reading-disclaimer { margin-top: 9px; }
+.reading-guide .reading-reason { margin-top: 6px; }
+.reading-traditional > summary { margin-bottom: 12px; }
+.reading-traditional[open] { padding-bottom: 12px; }
+.reading-traditional .highlight-banner > p { margin: 5px 0; font-size: 13px; }
+.yao-quote blockquote { margin: 5px 0; font: 700 16px/1.6 var(--font-serif); color: var(--accent); }
+@media (max-width: 360px) {
+  .reading-picture { padding: 10px; }
+  .reading-picture h2 { font-size: 20px; }
+  .reading-symbols { gap: 4px; }
+  .reading-symbol strong { font-size: 12px; }
+  .reading-traditional { padding-inline: 9px; }
+  .reading-traditional .hex-card { padding-inline: 9px; }
+  .reading-traditional .tarot-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* 卦象与结果卡片 */
 .highlight-banner {
   background: var(--primary-soft);
