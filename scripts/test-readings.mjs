@@ -31,11 +31,12 @@ for (let upper = 1; upper <= 8; upper++) {
 }
 assert.match(YAO_TEXT[1][6], /^用九/);
 assert.match(YAO_TEXT[2][6], /^用六/);
-const check = (r, topic = 0, scene = 0) => {
-  const result = buildPracticalReading(r, topic, scene);
-  assert.equal(result.scene, TOPICS[topic][2][scene].label);
+const check = (r, topic = 0) => {
+  const result = buildPracticalReading(r, topic);
+  assert.equal(result.topicLabel, TOPICS[topic][1]);
+  assert.equal(result.action, undefined);
   assert(!/undefined|NaN/.test(JSON.stringify(result)), `${r.system}: ${r.title}`);
-  assert(result.headline && result.direction && result.phases.length && result.evidence);
+  assert(result.headline && result.direction && result.direction.length >= 60 && result.phases.length && result.evidence);
   return result;
 };
 
@@ -55,16 +56,17 @@ for (let i = 0; i < 4096; i++) {
 
 const sample = buildZhouYiReading([8, 8, 7, 6, 9, 8].map(n => parseCoinSum(n)));
 const unchanged = JSON.stringify(sample);
-const career = check(sample, 1, 0);
-const love = check(sample, 3, 2);
+const career = check(sample, 1);
+const love = check(sample, 3);
 assert.notEqual(career.direction, love.direction);
-assert.match(career.action, /岗位/);
-assert.match(love.action, /双方|对方/);
 assert.deepEqual(career.focus, love.focus);
 assert.equal(JSON.stringify(sample), unchanged);
-for (const [i, topic] of TOPICS.entries()) {
-  for (const j of topic[2].keys()) check(sample, i, j);
+const seenDirections = new Set();
+for (const [i] of TOPICS.entries()) {
+  const res = check(sample, i);
+  seenDirections.add(res.direction);
 }
+assert.equal(seenDirections.size, TOPICS.length);
 
 for (let u = 1; u <= 8; u++) {
   for (let l = 1; l <= 8; l++) {

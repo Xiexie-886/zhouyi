@@ -646,17 +646,17 @@ function renderReadingPicture(reading) {
   return `<header class="reading-picture">${heading}${picture}</header>`;
 }
 
-function renderPracticalContent(reading, topic, scene) {
-  const report = buildPracticalReading(reading, topic, scene);
+function renderPracticalContent(reading, topic) {
+  const report = buildPracticalReading(reading, topic);
   return `
-    <div class="guide-kicker">${escapeHtml(report.scene)} · ${escapeHtml(report.touchstone)}</div>
+    <div class="guide-kicker">${escapeHtml(report.topicLabel)} · ${escapeHtml(report.touchstone)}</div>
     <h3>${escapeHtml(report.headline)}</h3>
-    <p>${escapeHtml(report.direction)}</p>
+    <p class="reading-main">${escapeHtml(report.direction)}</p>
+    <p class="reading-context"><strong>${escapeHtml(report.title)}：</strong>${escapeHtml(report.opening)}</p>
     <p class="reading-reason muted">${escapeHtml(report.evidence)}</p>
-    <div class="guide-question"><strong>现在可以做</strong><p>${escapeHtml(report.action)}</p></div>
     <details class="guide-more reading-body">
       <summary>展开完整解读</summary>
-      ${renderNoteRows([[report.title, report.opening], ...report.factors])}
+      ${renderNoteRows(report.factors)}
       <h4>${reading.system === 'lingqian' ? '从签诗到现实' : '各阶段怎么读'}</h4>
       <ol class="reading-stages">
         ${report.phases.map(([stage, name, text, suggestion]) => `<li>
@@ -679,26 +679,22 @@ function renderPracticalContent(reading, topic, scene) {
 function renderPracticalPanel(reading) {
   return `<section class="reading-guide" aria-labelledby="practical-reading-title">
     <div class="reading-tools">
-      <h3 id="practical-reading-title">白话解读</h3>
-      <label class="reading-scene">具体事项
-        <select id="reading-scene">${TOPICS[0][2].map((s, i) => `<option value="${i}">${escapeHtml(s.label)}</option>`).join('')}</select>
-      </label>
+      <h3 id="practical-reading-title">解读</h3>
     </div>
     <div class="reading-topics" role="group" aria-label="解读方向">
       ${TOPICS.map(([, label], i) => `<button type="button" data-reading-topic="${i}" aria-pressed="${i === 0}">${escapeHtml(label)}</button>`).join('')}
     </div>
-    <div id="practical-content" aria-live="polite">${renderPracticalContent(reading, 0, 0)}</div>
+    <div id="practical-content" aria-live="polite">${renderPracticalContent(reading, 0)}</div>
   </section>`;
 }
 
 function bindPracticalPanel(reading) {
-  const sceneControl = document.getElementById('reading-scene');
   const content = document.getElementById('practical-content');
   const buttons = els.resultPanel.querySelectorAll('[data-reading-topic]');
   let topic = 0;
   const update = () => {
     const wasOpen = content.querySelector('.reading-body').open;
-    content.innerHTML = renderPracticalContent(reading, topic, Number(sceneControl.value));
+    content.innerHTML = renderPracticalContent(reading, topic);
     content.querySelector('.reading-body').open = wasOpen;
   };
   buttons.forEach(btn => btn.addEventListener('click', () => {
@@ -706,10 +702,8 @@ function bindPracticalPanel(reading) {
     if (next === topic) return;
     topic = next;
     buttons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-    sceneControl.replaceChildren(...TOPICS[topic][2].map((s, i) => new Option(s.label, i)));
     update();
   }));
-  sceneControl.addEventListener('change', update);
 }
 
 function renderTraditionFocus(reading) {

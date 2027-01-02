@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zhouyi-offline-v1.0.1';
+const CACHE_NAME = 'zhouyi-offline-v1.0.2';
 
 const TAROT_ASSETS = Array.from({ length: 22 }, (_, i) => `./assets/tarot/ar${String(i).padStart(2, '0')}.svg`);
 
